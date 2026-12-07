@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User training profile, current phase, Elo ratings, weaknesses, and cycle tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "currentRapidElo": { "type": "integer" },
+        "currentBlitzElo": { "type": "integer" },
+        "bestRapidElo": { "type": "integer" },
+        "targetRapidElo": { "type": "integer" },
+        "currentPhase": { "type": "string", "enum": ["II", "IC", "CC", "CI", "RG"] },
+        "currentCycleNumber": { "type": "integer" },
+        "activePhaseStartedAt": { "type": "string" },
+        "activePhaseStartElo": { "type": "integer" },
+        "activePhaseMaxElo": { "type": "integer" },
+        "activePhaseMinElo": { "type": "integer" },
+        "totalTrainingMinutes": { "type": "integer" },
+        "lichessUsername": { "type": "string" },
+        "skippedPhases": { "type": "array" },
+        "skippedCyclesCount": { "type": "integer" },
+        "masteredTopics": { "type": "array" },
+        "recurringWeaknesses": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "currentRapidElo", "currentBlitzElo", "bestRapidElo",
+        "targetRapidElo", "currentPhase", "currentCycleNumber",
+        "activePhaseStartedAt", "activePhaseStartElo", "activePhaseMaxElo",
+        "activePhaseMinElo", "totalTrainingMinutes", "lichessUsername",
+        "skippedPhases", "skippedCyclesCount", "masteredTopics",
+        "recurringWeaknesses", "createdAt", "updatedAt"
+      ]
+    },
+    "SessionProgress": {
+      "title": "SessionProgress",
+      "description": "Per-day training session state, timers, notes, conclusions, and completion flags.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dayNumber": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "videoWatched": { "type": "boolean" },
+        "tacticsSolved": { "type": "boolean" },
+        "positionalSolved": { "type": "boolean" },
+        "masterGameReviewed": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "conclusions": { "type": "string" },
+        "strategicPlan": { "type": "string" },
+        "masterGameDecisions": { "type": "string" },
+        "tacticsSeconds": { "type": "integer" },
+        "strategicSeconds": { "type": "integer" },
+        "positionalSeconds": { "type": "integer" },
+        "masterGameSeconds": { "type": "integer" },
+        "videoSeconds": { "type": "integer" },
+        "conclusionsSeconds": { "type": "integer" },
+        "exercisesSolvedCount": { "type": "integer" },
+        "errorCount": { "type": "integer" },
+        "rapidGamesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dayNumber", "completed", "videoWatched", "tacticsSolved",
+        "positionalSolved", "masterGameReviewed", "notes", "conclusions",
+        "strategicPlan", "masterGameDecisions", "tacticsSeconds",
+        "strategicSeconds", "positionalSeconds", "masterGameSeconds",
+        "videoSeconds", "conclusionsSeconds", "exercisesSolvedCount",
+        "errorCount", "rapidGamesCount", "createdAt", "updatedAt"
+      ]
+    },
+    "PhaseRecord": {
+      "title": "PhaseRecord",
+      "description": "Historical record of a personal competence phase within a cycle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "cycleNumber": { "type": "integer" },
+        "phaseCode": { "type": "string", "enum": ["II", "IC", "CC", "CI", "RG"] },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "startElo": { "type": "integer" },
+        "maxElo": { "type": "integer" },
+        "minElo": { "type": "integer" },
+        "endElo": { "type": "integer" },
+        "eloDelta": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "cycleNumber", "phaseCode", "startDate", "endDate",
+        "startElo", "maxElo", "minElo", "endElo", "eloDelta", "notes",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ExamResult": {
+      "title": "ExamResult",
+      "description": "Result of a 10-question phase or cycle skip exam.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetType": { "type": "string", "enum": ["PHASE", "CYCLE"] },
+        "targetCode": { "type": "string" },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "passed": { "type": "boolean" },
+        "skippedConfirmed": { "type": "boolean" },
+        "incorrectTopics": { "type": "array" },
+        "errorExplanations": { "type": "array" },
+        "dateStr": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "targetType", "targetCode", "score", "totalQuestions",
+        "passed", "skippedConfirmed", "incorrectTopics", "errorExplanations",
+        "dateStr", "createdAt", "updatedAt"
+      ]
+    },
+    "RapidGame": {
+      "title": "RapidGame",
+      "description": "User played or imported Rapid game with PGN, manual analysis, and optional Stockfish/AI review.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sessionDay": { "type": "integer" },
+        "dateStr": { "type": "string" },
+        "whitePlayer": { "type": "string" },
+        "blackPlayer": { "type": "string" },
+        "userColor": { "type": "string", "enum": ["WHITE", "BLACK"] },
+        "result": { "type": "string", "enum": ["1-0", "0-1", "1/2-1/2"] },
+        "userElo": { "type": "integer" },
+        "opponentElo": { "type": "integer" },
+        "eloChange": { "type": "integer" },
+        "pgn": { "type": "string" },
+        "userPlanAnalysis": { "type": "string" },
+        "recommendedPlan": { "type": "string" },
+        "criticalMoments": { "type": "string" },
+        "tacticalErrors": { "type": "integer" },
+        "strategicErrors": { "type": "integer" },
+        "calculationErrors": { "type": "integer" },
+        "stockfishSummary": { "type": "string" },
+        "aiSummary": { "type": "string" },
+        "analyzedWithoutEngine": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "sessionDay", "dateStr", "whitePlayer", "blackPlayer",
+        "userColor", "result", "userElo", "opponentElo", "eloChange", "pgn",
+        "userPlanAnalysis", "recommendedPlan", "criticalMoments",
+        "tacticalErrors", "strategicErrors", "calculationErrors",
+        "stockfishSummary", "aiSummary", "analyzedWithoutEngine",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "EloEntry": {
+      "title": "EloEntry",
+      "description": "Daily or post-game Elo checkpoint for progression charts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateStr": { "type": "string" },
+        "rapidElo": { "type": "integer" },
+        "blitzElo": { "type": "integer" },
+        "phaseCode": { "type": "string", "enum": ["II", "IC", "CC", "CI", "RG"] },
+        "cycleNumber": { "type": "integer" },
+        "sessionDay": { "type": "integer" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "dateStr", "rapidElo", "blitzElo", "phaseCode",
+        "cycleNumber", "sessionDay", "note", "createdAt", "updatedAt"
+      ]
+    },
+    "CoachMessage": {
+      "title": "CoachMessage",
+      "description": "Persistent AI chess coach conversation turn.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sender": { "type": "string", "enum": ["USER", "COACH"] },
+        "content": { "type": "string" },
+        "contextTopic": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "sender", "content", "contextTopic", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User root profile document storing ratings, active phase, and training summary."
+    },
+    "/users/{userId}/sessionProgress/{sessionId}": {
+      "schema": { "$ref": "#/entities/SessionProgress" },
+      "description": "User progress for each of the 168 daily training sessions."
+    },
+    "/users/{userId}/phaseRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/PhaseRecord" },
+      "description": "Historical phase records across cycles."
+    },
+    "/users/{userId}/examResults/{examId}": {
+      "schema": { "$ref": "#/entities/ExamResult" },
+      "description": "Completed phase/cycle skip exams and explanations."
+    },
+    "/users/{userId}/rapidGames/{gameId}": {
+      "schema": { "$ref": "#/entities/RapidGame" },
+      "description": "Played or imported rapid games and their analyses."
+    },
+    "/users/{userId}/eloHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/EloEntry" },
+      "description": "Elo history points for charts and phase comparison."
+    },
+    "/users/{userId}/coachMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/CoachMessage" },
+      "description": "AI coach chat messages persisted per user."
+    }
+  }
+}

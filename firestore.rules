@@ -1,0 +1,379 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPhase(phase) {
+      return phase in ['II', 'IC', 'CC', 'CI', 'RG'];
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.currentRapidElo is int && data.currentRapidElo >= 100 && data.currentRapidElo <= 4000 &&
+             data.currentBlitzElo is int && data.currentBlitzElo >= 0 && data.currentBlitzElo <= 4000 &&
+             data.bestRapidElo is int && data.bestRapidElo >= 100 && data.bestRapidElo <= 4000 &&
+             data.targetRapidElo is int && data.targetRapidElo >= 100 && data.targetRapidElo <= 4000 &&
+             isValidPhase(data.currentPhase) &&
+             data.currentCycleNumber is int && data.currentCycleNumber >= 1 && data.currentCycleNumber <= 100 &&
+             data.activePhaseStartedAt is string && data.activePhaseStartedAt.size() <= 40 &&
+             data.activePhaseStartElo is int && data.activePhaseStartElo >= 100 && data.activePhaseStartElo <= 4000 &&
+             data.activePhaseMaxElo is int && data.activePhaseMaxElo >= 100 && data.activePhaseMaxElo <= 4000 &&
+             data.activePhaseMinElo is int && data.activePhaseMinElo >= 100 && data.activePhaseMinElo <= 4000 &&
+             data.totalTrainingMinutes is int && data.totalTrainingMinutes >= 0 && data.totalTrainingMinutes <= 1000000 &&
+             data.lichessUsername is string && data.lichessUsername.size() <= 40 &&
+             isValidStringList(data.skippedPhases, 10) &&
+             data.skippedCyclesCount is int && data.skippedCyclesCount >= 0 && data.skippedCyclesCount <= 100 &&
+             isValidStringList(data.masteredTopics, 200) &&
+             isValidStringList(data.recurringWeaknesses, 50) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSessionProgress(data, userId) {
+      return data.userId == userId &&
+             data.dayNumber is int && data.dayNumber >= 1 && data.dayNumber <= 168 &&
+             data.completed is bool &&
+             data.videoWatched is bool &&
+             data.tacticsSolved is bool &&
+             data.positionalSolved is bool &&
+             data.masterGameReviewed is bool &&
+             data.notes is string && data.notes.size() <= 10000 &&
+             data.conclusions is string && data.conclusions.size() <= 10000 &&
+             data.strategicPlan is string && data.strategicPlan.size() <= 5000 &&
+             data.masterGameDecisions is string && data.masterGameDecisions.size() <= 5000 &&
+             data.tacticsSeconds is int && data.tacticsSeconds >= 0 && data.tacticsSeconds <= 86400 &&
+             data.strategicSeconds is int && data.strategicSeconds >= 0 && data.strategicSeconds <= 86400 &&
+             data.positionalSeconds is int && data.positionalSeconds >= 0 && data.positionalSeconds <= 86400 &&
+             data.masterGameSeconds is int && data.masterGameSeconds >= 0 && data.masterGameSeconds <= 86400 &&
+             data.videoSeconds is int && data.videoSeconds >= 0 && data.videoSeconds <= 86400 &&
+             data.conclusionsSeconds is int && data.conclusionsSeconds >= 0 && data.conclusionsSeconds <= 86400 &&
+             data.exercisesSolvedCount is int && data.exercisesSolvedCount >= 0 && data.exercisesSolvedCount <= 1000 &&
+             data.errorCount is int && data.errorCount >= 0 && data.errorCount <= 1000 &&
+             data.rapidGamesCount is int && data.rapidGamesCount >= 0 && data.rapidGamesCount <= 50 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPhaseRecord(data, userId) {
+      return data.userId == userId &&
+             data.cycleNumber is int && data.cycleNumber >= 1 && data.cycleNumber <= 100 &&
+             isValidPhase(data.phaseCode) &&
+             data.startDate is string && data.startDate.size() >= 1 && data.startDate.size() <= 40 &&
+             data.endDate is string && data.endDate.size() >= 1 && data.endDate.size() <= 40 &&
+             data.startElo is int && data.startElo >= 100 && data.startElo <= 4000 &&
+             data.maxElo is int && data.maxElo >= 100 && data.maxElo <= 4000 &&
+             data.minElo is int && data.minElo >= 100 && data.minElo <= 4000 &&
+             data.endElo is int && data.endElo >= 100 && data.endElo <= 4000 &&
+             data.eloDelta is int && data.eloDelta >= -3000 && data.eloDelta <= 3000 &&
+             data.notes is string && data.notes.size() <= 2000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidExamResult(data, userId) {
+      return data.userId == userId &&
+             data.targetType in ['PHASE', 'CYCLE'] &&
+             data.targetCode is string && data.targetCode.size() >= 1 && data.targetCode.size() <= 40 &&
+             data.score is int && data.score >= 0 && data.score <= 10 &&
+             data.totalQuestions is int && data.totalQuestions == 10 &&
+             data.passed is bool &&
+             data.skippedConfirmed is bool &&
+             isValidStringList(data.incorrectTopics, 10) &&
+             isValidStringList(data.errorExplanations, 10) &&
+             data.dateStr is string && data.dateStr.size() >= 1 && data.dateStr.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRapidGame(data, userId) {
+      return data.userId == userId &&
+             data.sessionDay is int && data.sessionDay >= 0 && data.sessionDay <= 168 &&
+             data.dateStr is string && data.dateStr.size() >= 1 && data.dateStr.size() <= 40 &&
+             data.whitePlayer is string && data.whitePlayer.size() >= 1 && data.whitePlayer.size() <= 80 &&
+             data.blackPlayer is string && data.blackPlayer.size() >= 1 && data.blackPlayer.size() <= 80 &&
+             data.userColor in ['WHITE', 'BLACK'] &&
+             data.result in ['1-0', '0-1', '1/2-1/2'] &&
+             data.userElo is int && data.userElo >= 100 && data.userElo <= 4000 &&
+             data.opponentElo is int && data.opponentElo >= 100 && data.opponentElo <= 4000 &&
+             data.eloChange is int && data.eloChange >= -500 && data.eloChange <= 500 &&
+             data.pgn is string && data.pgn.size() <= 25000 &&
+             data.userPlanAnalysis is string && data.userPlanAnalysis.size() <= 5000 &&
+             data.recommendedPlan is string && data.recommendedPlan.size() <= 5000 &&
+             data.criticalMoments is string && data.criticalMoments.size() <= 5000 &&
+             data.tacticalErrors is int && data.tacticalErrors >= 0 && data.tacticalErrors <= 200 &&
+             data.strategicErrors is int && data.strategicErrors >= 0 && data.strategicErrors <= 200 &&
+             data.calculationErrors is int && data.calculationErrors >= 0 && data.calculationErrors <= 200 &&
+             data.stockfishSummary is string && data.stockfishSummary.size() <= 5000 &&
+             data.aiSummary is string && data.aiSummary.size() <= 8000 &&
+             data.analyzedWithoutEngine is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEloEntry(data, userId) {
+      return data.userId == userId &&
+             data.dateStr is string && data.dateStr.size() >= 1 && data.dateStr.size() <= 40 &&
+             data.rapidElo is int && data.rapidElo >= 100 && data.rapidElo <= 4000 &&
+             data.blitzElo is int && data.blitzElo >= 0 && data.blitzElo <= 4000 &&
+             isValidPhase(data.phaseCode) &&
+             data.cycleNumber is int && data.cycleNumber >= 1 && data.cycleNumber <= 100 &&
+             data.sessionDay is int && data.sessionDay >= 0 && data.sessionDay <= 168 &&
+             data.note is string && data.note.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCoachMessage(data, userId) {
+      return data.userId == userId &&
+             data.sender in ['USER', 'COACH'] &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 20000 &&
+             data.contextTopic is string && data.contextTopic.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'currentRapidElo', 'currentBlitzElo', 'bestRapidElo',
+                         'targetRapidElo', 'currentPhase', 'currentCycleNumber',
+                         'activePhaseStartedAt', 'activePhaseStartElo', 'activePhaseMaxElo',
+                         'activePhaseMinElo', 'totalTrainingMinutes', 'lichessUsername',
+                         'skippedPhases', 'skippedCyclesCount', 'masteredTopics',
+                         'recurringWeaknesses', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'currentRapidElo', 'currentBlitzElo', 'bestRapidElo',
+                         'targetRapidElo', 'currentPhase', 'currentCycleNumber',
+                         'activePhaseStartedAt', 'activePhaseStartElo', 'activePhaseMaxElo',
+                         'activePhaseMinElo', 'totalTrainingMinutes', 'lichessUsername',
+                         'skippedPhases', 'skippedCyclesCount', 'masteredTopics',
+                         'recurringWeaknesses', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'currentRapidElo', 'currentBlitzElo', 'bestRapidElo',
+                         'targetRapidElo', 'currentPhase', 'currentCycleNumber',
+                         'activePhaseStartedAt', 'activePhaseStartElo', 'activePhaseMaxElo',
+                         'activePhaseMinElo', 'totalTrainingMinutes', 'lichessUsername',
+                         'skippedPhases', 'skippedCyclesCount', 'masteredTopics',
+                         'recurringWeaknesses', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /sessionProgress/{sessionId} {
+        allow get, delete: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dayNumber', 'completed', 'videoWatched', 'tacticsSolved',
+                           'positionalSolved', 'masterGameReviewed', 'notes', 'conclusions',
+                           'strategicPlan', 'masterGameDecisions', 'tacticsSeconds',
+                           'strategicSeconds', 'positionalSeconds', 'masterGameSeconds',
+                           'videoSeconds', 'conclusionsSeconds', 'exercisesSolvedCount',
+                           'errorCount', 'rapidGamesCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dayNumber', 'completed', 'videoWatched', 'tacticsSolved',
+                           'positionalSolved', 'masterGameReviewed', 'notes', 'conclusions',
+                           'strategicPlan', 'masterGameDecisions', 'tacticsSeconds',
+                           'strategicSeconds', 'positionalSeconds', 'masterGameSeconds',
+                           'videoSeconds', 'conclusionsSeconds', 'exercisesSolvedCount',
+                           'errorCount', 'rapidGamesCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSessionProgress(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         isValidSessionProgress(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dayNumber == existing().dayNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'completed', 'videoWatched', 'tacticsSolved',
+                           'positionalSolved', 'masterGameReviewed', 'notes', 'conclusions',
+                           'strategicPlan', 'masterGameDecisions', 'tacticsSeconds',
+                           'strategicSeconds', 'positionalSeconds', 'masterGameSeconds',
+                           'videoSeconds', 'conclusionsSeconds', 'exercisesSolvedCount',
+                           'errorCount', 'rapidGamesCount', 'updatedAt'
+                         ]);
+      }
+
+      match /phaseRecords/{recordId} {
+        allow get, delete: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'cycleNumber', 'phaseCode', 'startDate', 'endDate',
+                           'startElo', 'maxElo', 'minElo', 'endElo', 'eloDelta', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'cycleNumber', 'phaseCode', 'startDate', 'endDate',
+                           'startElo', 'maxElo', 'minElo', 'endElo', 'eloDelta', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPhaseRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         isValidPhaseRecord(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'notes', 'updatedAt'
+                         ]);
+      }
+
+      match /examResults/{examId} {
+        allow get, delete: if isOwner(userId) && isValidId(examId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(examId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'targetType', 'targetCode', 'score', 'totalQuestions',
+                           'passed', 'skippedConfirmed', 'incorrectTopics', 'errorExplanations',
+                           'dateStr', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'targetType', 'targetCode', 'score', 'totalQuestions',
+                           'passed', 'skippedConfirmed', 'incorrectTopics', 'errorExplanations',
+                           'dateStr', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidExamResult(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(examId) &&
+                         isValidExamResult(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'skippedConfirmed', 'updatedAt'
+                         ]);
+      }
+
+      match /rapidGames/{gameId} {
+        allow get, delete: if isOwner(userId) && isValidId(gameId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(gameId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'sessionDay', 'dateStr', 'whitePlayer', 'blackPlayer',
+                           'userColor', 'result', 'userElo', 'opponentElo', 'eloChange', 'pgn',
+                           'userPlanAnalysis', 'recommendedPlan', 'criticalMoments',
+                           'tacticalErrors', 'strategicErrors', 'calculationErrors',
+                           'stockfishSummary', 'aiSummary', 'analyzedWithoutEngine',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'sessionDay', 'dateStr', 'whitePlayer', 'blackPlayer',
+                           'userColor', 'result', 'userElo', 'opponentElo', 'eloChange', 'pgn',
+                           'userPlanAnalysis', 'recommendedPlan', 'criticalMoments',
+                           'tacticalErrors', 'strategicErrors', 'calculationErrors',
+                           'stockfishSummary', 'aiSummary', 'analyzedWithoutEngine',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidRapidGame(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(gameId) &&
+                         isValidRapidGame(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'userPlanAnalysis', 'recommendedPlan', 'criticalMoments',
+                           'tacticalErrors', 'strategicErrors', 'calculationErrors',
+                           'stockfishSummary', 'aiSummary', 'analyzedWithoutEngine',
+                           'updatedAt'
+                         ]);
+      }
+
+      match /eloHistory/{entryId} {
+        allow get, delete: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dateStr', 'rapidElo', 'blitzElo', 'phaseCode',
+                           'cycleNumber', 'sessionDay', 'note', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dateStr', 'rapidElo', 'blitzElo', 'phaseCode',
+                           'cycleNumber', 'sessionDay', 'note', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidEloEntry(incoming(), userId);
+
+        allow update: if false;
+      }
+
+      match /coachMessages/{messageId} {
+        allow get, delete: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(messageId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'sender', 'content', 'contextTopic', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'sender', 'content', 'contextTopic', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCoachMessage(incoming(), userId);
+
+        allow update: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-ajedrez1-9c2f8192-620c-443c-b5cc-f93f4b279f03</string>
+    <string name="recaptcha_site_key" translatable="false">6LeiDkEuAAAAAOTKgiAJuXXRBEMbyOJvUys_X5Kx</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "Ajedrez 168",
+  "description": "Plataforma de entrenamiento de ajedrez de 168 días hacia 2100 Lichess Rapid con fases personales, exámenes, tablero interactivo, análisis PGN y entrenador IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
